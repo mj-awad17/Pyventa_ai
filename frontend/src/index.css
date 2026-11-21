@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    background-image:
+      linear-gradient(to right, rgba(14, 23, 38, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(14, 23, 38, 0.045) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+  :focus-visible { @apply outline-none ring-2 ring-brand ring-offset-2 ring-offset-paper; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
+  .btn-ghost { @apply btn border border-line bg-white text-ink hover:bg-brand-tint; }
+  .field { @apply w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint; }
+  .panel { @apply rounded-xl border border-line bg-white; }
+}
+
+/* ---- rendered notebook ---- */
+.nb-md { @apply text-[15px] leading-relaxed text-ink; }
+.nb-md h1, .nb-md h2, .nb-md h3, .nb-md h4 { @apply mb-2 mt-3 font-display font-bold; }
+.nb-md h1 { @apply text-2xl; } .nb-md h2 { @apply text-xl; } .nb-md h3 { @apply text-lg; }
+.nb-md p { @apply my-2; }
+.nb-md ul { @apply my-2 list-disc pl-6; } .nb-md ol { @apply my-2 list-decimal pl-6; }
+.nb-md code { @apply rounded bg-paper px-1 py-0.5 font-mono text-[13px]; }
+.nb-md a { @apply text-brand underline; }
+.nb-md table { @apply my-2 border-collapse text-sm; } .nb-md th, .nb-md td { @apply border border-line px-2 py-1; }
+.nb-out table { @apply w-full border-collapse text-xs; }
+.nb-out th { @apply bg-paper px-2 py-1 text-left font-semibold; }
+.nb-out td { @apply border-t border-line px-2 py-1; }
+.nb-out-html { @apply max-h-[420px] overflow-auto; }
