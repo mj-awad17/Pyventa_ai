@@ -5,26 +5,56 @@
 @layer base {
   html { scroll-behavior: smooth; }
   body {
-    @apply bg-paper font-sans text-ink antialiased;
+    @apply font-sans text-ink antialiased;
+    background-color: #080B12;
     background-image:
-      linear-gradient(to right, rgba(14, 23, 38, 0.045) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(14, 23, 38, 0.045) 1px, transparent 1px);
-    background-size: 28px 28px;
+      radial-gradient(circle at 12% 8%, rgba(255, 210, 31, 0.07), transparent 22rem),
+      linear-gradient(to right, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+    background-size: auto, 32px 32px, 32px 32px;
   }
   h1, h2, h3 { @apply font-display tracking-tight; }
   :focus-visible { @apply outline-none ring-2 ring-brand ring-offset-2 ring-offset-paper; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
   }
 }
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
-  .btn-ghost { @apply btn border border-line bg-white text-ink hover:bg-brand-tint; }
-  .field { @apply w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint; }
-  .panel { @apply rounded-xl border border-line bg-white; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn text-[#080B12] shadow-[0_4px_14px_rgba(255,210,31,0.14)] hover:-translate-y-px hover:shadow-[0_6px_18px_rgba(255,210,31,0.2)] active:translate-y-0; background-color: #FFD21F; }
+  .btn-ghost { @apply btn border border-line bg-[#182233] text-ink shadow-sm hover:-translate-y-px hover:border-[#46536A] hover:bg-[#202C3D]; }
+  .field { @apply w-full rounded-[10px] border border-line bg-[#0D121C] px-4 py-3 text-sm text-ink shadow-sm placeholder:text-ink-faint transition-all duration-200 focus:border-marker focus:ring-2 focus:ring-marker/15; }
+  .panel { @apply rounded-2xl border border-line bg-[#111927] text-ink shadow-[0_12px_36px_rgba(0,0,0,0.18)]; }
+  .gradient-text { @apply bg-clip-text text-transparent; background-image: linear-gradient(110deg, #F8FAFC 0%, #F8FAFC 55%, #FFD21F 100%); }
+  .mesh-orb { position: absolute; border-radius: 9999px; filter: blur(2px); pointer-events: none; }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes word-reveal {
+  from { opacity: 0; transform: translateY(8px); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.animate-fade-up { animation: fade-up 600ms cubic-bezier(.22,1,.36,1) both; }
+.animate-fade-up-delay { animation: fade-up 600ms 120ms cubic-bezier(.22,1,.36,1) both; }
+.motion-word { display: inline-block; animation: word-reveal 500ms cubic-bezier(.22,1,.36,1) both; }
+.motion-word-space { display: inline-block; width: 0.25em; }
+.animate-float { animation: none; }
+.processing-shimmer {
+  background: linear-gradient(90deg, rgba(255,210,31,0.08) 25%, rgba(255,210,31,0.22) 50%, rgba(255,210,31,0.08) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 4.5s linear infinite;
 }
 
 /* ---- rendered notebook ---- */
@@ -34,7 +64,7 @@
 .nb-md p { @apply my-2; }
 .nb-md ul { @apply my-2 list-disc pl-6; } .nb-md ol { @apply my-2 list-decimal pl-6; }
 .nb-md code { @apply rounded bg-paper px-1 py-0.5 font-mono text-[13px]; }
-.nb-md a { @apply text-brand underline; }
+.nb-md a { color: #FFD21F; text-decoration-color: #FFD21F; }
 .nb-md table { @apply my-2 border-collapse text-sm; } .nb-md th, .nb-md td { @apply border border-line px-2 py-1; }
 .nb-out table { @apply w-full border-collapse text-xs; }
 .nb-out th { @apply bg-paper px-2 py-1 text-left font-semibold; }

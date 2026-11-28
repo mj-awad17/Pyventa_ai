@@ -39,11 +39,13 @@ function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <div className="mx-auto max-w-md px-5 py-16">
-      <h1 className="text-3xl font-bold">{isSignup ? "Create your account" : "Log in"}</h1>
-      <p className="mt-2 text-ink-soft">
-        {claim ? "Your notebook will be saved to this account." : isSignup ? "Save notebooks and come back to them anytime." : "Welcome back."}
-      </p>
-      <form onSubmit={submit} className="mt-8 space-y-4">
+      <div className="panel animate-fade-up p-7 sm:p-8">
+        <div className="mb-6 h-1 w-16 rounded-full bg-gradient-to-r from-ink to-marker" />
+        <h1 className="text-3xl font-bold">{isSignup ? "Create your Pyventa.ai account" : "Welcome back"}</h1>
+        <p className="mt-2 text-ink-soft">
+          {claim ? "Your notebook will be saved to this account." : isSignup ? "Save notebooks and come back to them anytime." : "Log in to continue your analysis."}
+        </p>
+      <form onSubmit={submit} className="mt-7 space-y-4">
         <label className="block text-sm font-medium">
           Email
           <input className="field mt-1" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -53,13 +55,14 @@ function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <input className="field mt-1" type="password" required minLength={8} autoComplete={isSignup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
           {isSignup && <span className="mt-1 block text-xs font-normal text-ink-faint">At least 8 characters.</span>}
         </label>
-        {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-danger">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">{error}</p>}
         <button className="btn-primary w-full" disabled={busy}>{busy ? "Please wait…" : isSignup ? "Create account" : "Log in"}</button>
       </form>
       <p className="mt-6 text-sm text-ink-soft">
         {isSignup ? "Already have an account?" : "New here?"}{" "}
         <Link className="font-medium text-brand underline" to={other}>{isSignup ? "Log in" : "Create an account"}</Link>
       </p>
+      </div>
     </div>
   );
 }

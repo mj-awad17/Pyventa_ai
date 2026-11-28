@@ -4,16 +4,16 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: "#F3F5F9",
-        ink: { DEFAULT: "#0E1726", soft: "#46526A", faint: "#8A94A8" },
-        brand: { DEFAULT: "#0B6E6E", dark: "#084F4F", tint: "#E3F1F1" },
-        marker: "#FFD23F",
-        line: "#D9DEE8",
-        danger: "#B42318",
+        paper: "#0D121C",
+        ink: { DEFAULT: "#F8FAFC", soft: "#A8B3C5", faint: "#748197" },
+        brand: { DEFAULT: "#FFD21F", dark: "#080B12", tint: "#2B2818" },
+        marker: "#FFD21F",
+        line: "#263244",
+        danger: "#F87171",
       },
       fontFamily: {
-        display: ['"Bricolage Grotesque"', "system-ui", "sans-serif"],
-        sans: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
+        display: ['"Space Grotesk"', "system-ui", "sans-serif"],
+        sans: ['"Inter"', "system-ui", "sans-serif"],
         mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
       },
     },

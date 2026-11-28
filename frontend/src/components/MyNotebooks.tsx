@@ -4,8 +4,8 @@ import { deleteNotebook, downloadNotebook, errorMessage, listNotebooks, Notebook
 import { useAuth } from "../auth";
 
 const badge: Record<string, string> = {
-  completed: "bg-brand-tint text-brand-dark",
-  failed: "bg-red-50 text-danger",
+  completed: "bg-emerald-400/10 text-emerald-300",
+  failed: "bg-red-400/10 text-red-300",
 };
 
 export default function MyNotebooks() {
@@ -28,27 +28,27 @@ export default function MyNotebooks() {
   return (
     <div className="mx-auto max-w-4xl px-5 py-12">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">My notebooks</h1>
-        <Link to="/create" className="btn-primary">New notebook</Link>
+        <h1 className="text-3xl font-bold">Your notebooks</h1>
+        <Link to="/create" className="btn-primary !rounded-[10px]">New notebook →</Link>
       </div>
-      <p className="mt-1 text-sm text-ink-faint">Signed in as {user.email}</p>
+      <p className="mt-2 text-sm text-ink-soft">Access, organize, and revisit your previous analyses · Signed in as {user.email}</p>
       {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
 
       {items && items.length === 0 && (
         <div className="panel mt-8 p-10 text-center">
           <p className="font-medium">No notebooks yet</p>
-          <p className="mt-1 text-sm text-ink-soft">Upload a dataset to create your first one.</p>
+          <p className="mt-1 text-sm text-ink-soft">Create your first notebook and start discovering what your data has to offer.</p>
           <Link to="/create" className="btn-primary mt-5">Create notebook</Link>
         </div>
       )}
 
       <ul className="mt-8 space-y-3">
         {items?.map((n) => (
-          <li key={n.id} className="panel flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <li key={n.id} className="panel flex flex-wrap items-center justify-between gap-3 px-5 py-5 transition-all duration-200 hover:-translate-y-px hover:border-[#46536A]">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="truncate font-mono text-sm font-medium">{n.filename}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge[n.status] ?? "bg-yellow-50 text-yellow-800"}`}>{n.status}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge[n.status] ?? "bg-blue-400/10 text-blue-300"}`}>{n.status}</span>
               </div>
               <p className="mt-1 line-clamp-1 text-sm text-ink-soft">{n.instructions}</p>
               <p className="mt-0.5 text-xs text-ink-faint">{new Date(n.created_at).toLocaleString()} · {n.datasets.map((d) => d.name).join(", ")}</p>

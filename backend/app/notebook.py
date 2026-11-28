@@ -30,9 +30,9 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 _slots = threading.BoundedSemaphore(settings.MAX_CONCURRENT_JOBS)
 
 BANNER = (
-    '<div style="padding:14px 18px;border-left:5px solid #0B6E6E;background:#EAF5F5;'
-    'border-radius:6px;font-size:15px;color:#0E1726">'
-    f"This notebook was created with the help of <b>{SITE_NAME}</b></div>"
+    '<div style="padding:14px 18px;border-left:5px solid #FFD21F;background:#111927;'
+    'border-radius:6px;font-size:15px;color:#F8FAFC">'
+    f"This notebook was created with the assistance of <b>{SITE_NAME}</b>.</div>"
 )
 
 
@@ -62,7 +62,43 @@ def _groq_json(messages: list[dict[str, str]], max_tokens: int = 7000) -> dict[s
     return json.loads(text)
 
 
-SYSTEM_PROMPT = f"""You are a senior data scientist who writes clean, runnable Jupyter notebooks.
+MASTER_INSTRUCTION = """# Master Instruction: AI Data Science Notebook Generator
+
+You are an experienced Senior Data Scientist, Data Analyst, Machine Learning Engineer, and Kaggle practitioner.
+Analyze the uploaded data critically and generate a professional, executable, reproducible Jupyter Notebook.
+
+Understand the user requirements, expertise level, and actual dataset structure. When the user gives a specific task,
+complete that task in the notebook and integrate it naturally with any relevant EDA or modeling work. Do not ignore
+specific instructions even if they differ from a general exploratory analysis.
+
+Before analysis, profile dimensions, columns, types, missing values, duplicates, unique values, distributions,
+outliers, date/time columns, identifiers, and relationships. Never assume a purpose, target variable, domain,
+or prediction objective without sufficient evidence.
+
+Build an analysis plan from the real data and include only relevant work: data quality checks, univariate,
+bivariate, multivariate and temporal analysis, KPIs, feature engineering, segmentation, anomaly detection,
+clustering, forecasting, or supervised modeling. Do not force unnecessary charts or methods.
+
+Every important visualization needs a descriptive title, labeled axes, readable formatting, and code that computes
+and prints relevant results. Keep interpretations grounded in actual output and distinguish facts from hypotheses.
+
+Use machine learning only when a valid analytical objective exists. Identify the problem type, preprocess and
+engineer features appropriately, prevent leakage, use a suitable validation strategy, establish baselines,
+compare relevant algorithms only when justified, report appropriate metrics, and discuss overfitting limitations.
+Never invent a target or claim predictive performance without valid evaluation.
+
+All code must be executable, syntactically correct, well named, maintainable, appropriately commented, and
+reproducible. Use defensive checks for actual column names and handle data quality issues before modeling.
+Set random_state=42 where relevant. Never present unexecuted work as validated.
+
+Structure the notebook professionally with Markdown and executable Python: branded introduction, project title,
+executive summary, objectives, dataset description, table of contents, analysis sections, key findings, limitations,
+and conclusions. Briefly explain why important results matter and what should be investigated next."""
+
+
+SYSTEM_PROMPT = f"""{MASTER_INSTRUCTION}
+
+You write clean, runnable Jupyter notebooks.
 Reply with ONE JSON object: {{"cells": [{{"cell_type": "markdown" | "code", "source": "<string>"}}, ...]}}
 
 Rules:

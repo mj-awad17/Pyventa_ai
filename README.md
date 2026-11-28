@@ -1,74 +1,184 @@
 # Pyventa.ai
 
-Upload a dataset, describe the analysis in plain language, and get back an **executed Jupyter notebook** (code, explanations, tables, charts) that you can preview in the browser and download as `.ipynb`.
+<p align="center">
+  <strong>Turn datasets into clear, executable data-science notebooks.</strong>
+</p>
 
-- **Guests** can upload, generate, preview and download with no account.
-- **Registered users** also keep a notebook history (`/my-notebooks/`) and can save a guest notebook to their account.
+<p align="center">
+  Upload your data, describe the analysis you need, and generate an executed Jupyter notebook
+  with explanations, tables, visualizations, and—when appropriate—machine-learning analysis.
+</p>
 
-## Quick start (Windows)
+<p align="center">
+  <a href="#quick-start"><strong>Get started</strong></a> ·
+  <a href="#how-to-use"><strong>How to use</strong></a> ·
+  <a href="http://localhost:8000/docs"><strong>API docs</strong></a>
+</p>
 
-You need **Python 3.10+** and **Node 18+**.
+<p align="center">
+  <a href="https://www.python.org/"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white"></a>
+  <a href="https://fastapi.tiangolo.com/"><img alt="FastAPI" src="https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white"></a>
+  <a href="https://react.dev/"><img alt="React" src="https://img.shields.io/badge/UI-React-20232A?logo=react&logoColor=61DAFB"></a>
+  <a href="https://www.typescriptlang.org/"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white"></a>
+  <a href="https://jupyter.org/"><img alt="Jupyter Notebook" src="https://img.shields.io/badge/Output-Jupyter%20Notebook-F37626?logo=jupyter&logoColor=white"></a>
+</p>
 
-```bat
-:: 1. configuration
-copy .env.example .env
-:: edit .env -> set GROQ_API_KEY and a long random JWT_SECRET
+## What it does
 
-:: 2. backend (terminal 1)
+Pyventa.ai analyzes uploaded datasets and creates notebooks that are tailored to the data and the user's request. If no analysis request is supplied, it performs dataset-led analysis rather than assuming a target or business objective.
+
+- Use the app as a guest to create, preview, and download notebooks without signing in.
+- Create an account to save notebooks and revisit them from your history.
+- Upload CSV, Excel (`.xlsx` or `.xls`), and JSON files.
+- Choose Beginner, Intermediate, or Expert explanations.
+- Add an optional Groq API key for AI-assisted planning and notebook generation. The app has a built-in generation path when no key is configured.
+
+## Quick start
+
+### Requirements
+
+- Windows
+- Python 3.10 or later
+- Node.js 18 or later (npm is included with Node.js)
+
+### 1. Configure the backend
+
+From the project root, create a `.env` file. The backend reads configuration from either the project root or `backend` directory.
+
+```dotenv
+# Optional: without this, the built-in notebook generation path is used.
+GROQ_API_KEY=
+
+# Replace this development value with a unique, long random secret.
+JWT_SECRET=replace-with-a-long-random-secret
+```
+
+Keep `.env` private and never commit API keys or production secrets.
+
+### 2. Start the backend
+
+Open a terminal in the project root:
+
+```powershell
 cd backend
-start.bat
+.\start.bat
+```
 
-:: 3. frontend (terminal 2)
+The script creates `backend\.venv` if needed, installs `backend\requirements.txt`, and starts FastAPI with reload enabled. The API is available at [http://localhost:8000](http://localhost:8000), with interactive API documentation at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+### 3. Start the frontend
+
+Open a second terminal in the project root:
+
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173. API docs: http://localhost:8000/docs
+Open [http://localhost:5173](http://localhost:5173). The Vite development server forwards `/api` requests to the backend at `http://127.0.0.1:8000`.
 
-> **No `GROQ_API_KEY`?** The app still works: it uses a built-in, tested EDA / machine-learning template instead of the AI. With a key, Groq plans and writes the notebook, failed cells are sent back to the model for repair (up to 2 times), and the final "Findings and conclusions" is written from the real executed outputs.
+## How to use
 
-### Single-server mode
-`cd frontend && npm run build` — if `frontend/dist` exists, FastAPI serves it at http://localhost:8000.
+1. Select **Create notebook** on the home page.
+2. Upload one or more supported dataset files.
+3. Enter a specific question or analysis request if you have one. Leave it blank for an automatic, dataset-led analysis.
+4. Choose the explanation level: **Beginner**, **Intermediate**, or **Expert**.
+5. Start generation and follow the processing page.
+6. Review the notebook in the browser, then download the `.ipynb` file.
+7. Optionally sign up or log in to save notebooks and view your history.
 
-## Project layout
+Uploads are limited by default to **5 files per request** and **5 MB per file**. These limits can be changed with `MAX_FILES` and `MAX_FILE_MB`.
 
-```
-backend/app/main.py      routes, ownership checks, guest/user handling
-backend/app/models.py    User + Notebook tables (SQLModel; SQLite default, PostgreSQL via DATABASE_URL)
-backend/app/auth.py      password hashing (PBKDF2) + JWT
-backend/app/crud.py      DB helpers, guest expiry cleanup
-backend/app/notebook.py  inspect -> generate (Groq / template) -> safety check -> execute -> repair -> save
-backend/app/runner.py    the separate process that runs a notebook with nbclient
-backend/app/utils.py     settings, upload validation, dataset inspection
-frontend/src/            React + TypeScript + Tailwind (Vite)
-tmp/guest_notebooks/     temporary guest storage (deleted after GUEST_RETENTION_HOURS)
-storage/users/<id>/      registered users' notebooks (created at runtime)
+### Re-running a downloaded notebook
+
+Generated notebooks refer to datasets by filename. Keep the uploaded dataset file(s) in the same folder as the downloaded notebook before running it locally in Jupyter.
+
+## Configuration
+
+Set optional values in the root `.env` or `backend\.env` file. Defaults are suitable for local development; change secrets and infrastructure settings before deployment.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GROQ_API_KEY` | Empty | Enables Groq-assisted notebook planning and generation when set. |
+| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Groq model name. |
+| `GROQ_BASE_URL` | `https://api.groq.com/openai/v1` | API base URL for the configured model provider. |
+| `JWT_SECRET` | Development-only value | Secret used to sign authentication tokens. Set a strong, unique value outside local development. |
+| `JWT_EXPIRE_HOURS` | `168` | Authentication token lifetime in hours. |
+| `DATABASE_URL` | SQLite database at the project root | SQLModel database connection URL. PostgreSQL is supported. |
+| `MAX_FILES` | `5` | Maximum number of uploaded files per request. |
+| `MAX_FILE_MB` | `5` | Maximum size of each uploaded file in megabytes. |
+| `GUEST_RETENTION_HOURS` | `24` | Guest notebook retention period. |
+| `EXEC_TIMEOUT_SECONDS` | `240` | Maximum notebook execution time. |
+| `CELL_TIMEOUT_SECONDS` | `90` | Maximum execution time per notebook cell. |
+| `MAX_CONCURRENT_JOBS` | `2` | Maximum concurrent notebook-generation jobs. |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed frontend origins. |
+
+## Project structure
+
+```text
+Pyventa_ai/
+├── backend/
+│   ├── app/
+│   │   ├── main.py          # FastAPI app, routes, auth and notebook endpoints
+│   │   ├── auth.py          # Password hashing and JWT authentication
+│   │   ├── models.py        # User and notebook database models
+│   │   ├── crud.py          # Database operations and guest cleanup
+│   │   ├── notebook.py      # Dataset analysis, generation, execution and repair
+│   │   ├── runner.py        # Separate notebook execution process
+│   │   └── utils.py         # Settings, upload validation and dataset inspection
+│   ├── requirements.txt     # Python dependencies
+│   └── start.bat            # Windows backend setup and development server
+├── frontend/
+│   ├── public/              # Static assets, including the Pyventa.ai logo
+│   ├── src/
+│   │   ├── components/      # Landing, upload, processing and notebook views
+│   │   ├── routes/          # Client-side route configuration
+│   │   ├── api.ts           # Frontend API client
+│   │   └── App.tsx          # Application shell and navigation
+│   ├── package.json         # Frontend dependencies and scripts
+│   └── vite.config.ts       # Vite configuration and local API proxy
+├── storage/users/           # Registered users' notebooks (created at runtime)
+├── tmp/guest_notebooks/     # Temporary guest notebooks (created at runtime)
+├── pyventa.db               # Default SQLite database (created at runtime)
+└── README.md
 ```
 
 ## Routes
 
 | Page | Route |
 | --- | --- |
-| Landing | `/` |
-| Create notebook | `/create/` |
-| Processing | `/notebook/{id}/processing/` |
-| Preview | `/notebook/{id}/` |
-| Login / Signup | `/login/` · `/signup/` |
-| My notebooks | `/my-notebooks/` |
+| Home | `/` |
+| Create notebook | `/create` |
+| Processing | `/notebook/{id}/processing` |
+| Notebook preview | `/notebook/{id}` |
+| Login / sign up | `/login` · `/signup` |
+| Notebook history | `/my-notebooks` |
 
-API (all under `/api`): `POST /auth/signup`, `POST /auth/login`, `GET /auth/me`, `POST /notebooks`, `GET /notebooks`, `GET /notebooks/{id}`, `GET /notebooks/{id}/content`, `GET /notebooks/{id}/download`, `POST /notebooks/{id}/claim`, `DELETE /notebooks/{id}`.
+The backend API is served under `/api`. Explore its available routes using the [interactive API docs](http://localhost:8000/docs) while the backend is running.
 
-## How the rules in the PRD are met
+## Build and run as a single server
 
-- **Uploads:** CSV / XLSX / XLS / JSON, max 5 files, 5 MB each; extension, size (streamed), file signature, and "can it be parsed as a table" are all checked on the server.
-- **Isolation of data:** guest notebooks are protected by a random per-notebook secret (`X-Guest-Token`, stored only in the creating browser); registered notebooks require their owner's JWT. Both return 404 otherwise.
-- **Banner:** every notebook starts with a div reading "This notebook was created with the help of Pyventa.ai", followed by the steps.
-- **Safe execution:** generated code never runs in the web server process. It is (1) screened statically (no `os`/`sys`/`subprocess`/`socket`/network, no `eval`/`exec`, no shell magics, no file writes), then (2) run by `app/runner.py` in a **separate process** with a cleaned environment (API keys and DB URL are not passed), a wall-clock timeout (`EXEC_TIMEOUT_SECONDS`), per-cell timeout (`CELL_TIMEOUT_SECONDS`), and — on Linux/macOS — CPU, memory and file-size limits. Concurrency is capped by `MAX_CONCURRENT_JOBS`.
-- **Retention:** guest notebooks expire after `GUEST_RETENTION_HOURS` (default 24) and are purged on startup and on each new request.
+To build the frontend for production:
 
-### Before going public
-Process-level isolation is a good MVP baseline but **not a full sandbox**, and on Windows the memory/CPU limits are not applied. For public hosting run the backend (or just the runner) inside a locked-down container with no network access, a read-only filesystem apart from the work folder, and memory/CPU quotas. Also set a strong `JWT_SECRET`, use PostgreSQL, serve over HTTPS, and add rate limiting at your reverse proxy.
+```powershell
+cd frontend
+npm install
+npm run build
+```
 
-## Dataset note
-Notebooks load datasets by file name, so keep the dataset file(s) in the same folder as the downloaded `.ipynb` when you re-run it locally.
+When `frontend/dist` exists, FastAPI serves the built frontend from the backend origin. Start the backend as described above, then open [http://localhost:8000](http://localhost:8000).
+
+## Notebook execution and deployment notes
+
+Generated notebook code is checked before execution and run in a separate process rather than in the web server process. Execution has configurable timeouts and concurrency limits; on Linux and macOS, additional resource limits are applied. These measures are **not a complete security sandbox**, and CPU/memory limits are not applied on Windows.
+
+Before exposing the service publicly, run notebook execution in a locked-down container or equivalent isolation environment with restricted network access, a read-only filesystem apart from its work directory, and CPU/memory quotas. Use a strong `JWT_SECRET`, HTTPS, a production database, and appropriate request rate limiting. Do not treat process isolation alone as sufficient protection for untrusted generated code.
+
+## Technology
+
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS
+- **Backend:** Python, FastAPI, SQLModel
+- **Notebook execution:** Jupyter, `nbformat`, `nbclient`
+- **Data science:** pandas, NumPy, SciPy, scikit-learn, Matplotlib, Seaborn, Plotly
+- **Database:** SQLite by default; PostgreSQL supported via `DATABASE_URL`

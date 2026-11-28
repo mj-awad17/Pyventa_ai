@@ -24,7 +24,10 @@ from .models import Notebook, User, engine, get_session, init_db, utcnow
 from .notebook import run_generation
 from .utils import save_uploads, settings
 
-DEFAULT_INSTRUCTIONS = "Run a comprehensive exploratory data analysis with clear visualizations and conclusions."
+DEFAULT_INSTRUCTIONS = (
+    "Follow the master data science notebook instructions and perform the most appropriate "
+    "comprehensive analysis for the uploaded dataset(s)."
+)
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 

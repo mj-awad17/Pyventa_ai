@@ -33,7 +33,7 @@ function OutputView({ out }: { out: Output }) {
   }
   if (out.output_type === "error") {
     return (
-      <pre className="overflow-x-auto whitespace-pre-wrap rounded bg-red-50 p-3 font-mono text-[12.5px] text-danger">
+      <pre className="overflow-x-auto whitespace-pre-wrap rounded border border-red-400/20 bg-red-400/10 p-3 font-mono text-[12.5px] text-red-300">
         {stripAnsi((out.traceback || [`${out.ename}: ${out.evalue}`]).join("\n"))}
       </pre>
     );
@@ -77,7 +77,7 @@ export default function NotebookRenderer({ notebook }: { notebook: { cells: Cell
           <div key={i} className="panel overflow-hidden">
             <div className="flex">
               <span className="w-14 shrink-0 bg-paper pt-3 text-center font-mono text-[11px] text-ink-faint">[{cell.execution_count ?? " "}]</span>
-              <pre className="flex-1 overflow-x-auto bg-ink p-3 font-mono text-[12.5px] leading-5 text-slate-100">{source}</pre>
+              <pre className="flex-1 overflow-x-auto bg-[#080B12] p-3 font-mono text-[12.5px] leading-5 text-slate-100">{source}</pre>
             </div>
             {outputs.length > 0 && (
               <div className="nb-out space-y-2 border-t border-line px-4 py-3">

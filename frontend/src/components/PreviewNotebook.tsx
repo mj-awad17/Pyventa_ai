@@ -49,18 +49,24 @@ export default function PreviewNotebook() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-5 py-10">
+    <div className="mx-auto max-w-5xl px-5 py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-mono text-2xl font-medium">{meta.filename}</h1>
+        <div className="panel px-5 py-4 animate-fade-up">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-brand">
+            {meta.status === "completed" ? "Notebook generated successfully" : "Notebook generation failed"}
+          </p>
+          <h1 className="font-mono text-xl font-medium sm:text-2xl">{meta.filename}</h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-soft">{meta.instructions}</p>
         </div>
-        <button className="btn-primary" onClick={download}>Download .ipynb</button>
+        <div className="flex flex-wrap gap-2">
+          {meta.status === "completed" && <button className="btn-primary !rounded-[10px]" onClick={download}>Download .ipynb</button>}
+          <Link to="/create" className="btn-ghost !rounded-[10px]">Create another</Link>
+        </div>
       </div>
       {dlError && <p role="alert" className="mt-3 text-sm text-danger">{dlError}</p>}
 
-      {meta.is_guest && (
-        <aside className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-marker bg-yellow-50 px-5 py-4 text-sm">
+      {meta.is_guest && meta.status === "completed" && (
+        <aside className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/40 bg-brand/5 px-5 py-4 text-sm text-ink">
           <p>
             <b>Create a free account to save your notebook and access it anytime.</b>{" "}
             Without one, this notebook is deleted
@@ -69,13 +75,13 @@ export default function PreviewNotebook() {
           <Link to={`/signup?claim=${id}`} className="btn-ghost !py-2">Save to an account</Link>
         </aside>
       )}
-      {!meta.is_guest && (
+      {!meta.is_guest && meta.status === "completed" && (
         <p className="mt-4 text-sm text-ink-soft">Saved to your account. <Link className="text-brand underline" to="/my-notebooks">See all notebooks</Link></p>
       )}
 
       <div className="mt-8">
         {meta.status === "failed" ? (
-          <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-danger">{meta.error || "Generation failed."}</p>
+          <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">{meta.error || "Generation failed."}</p>
         ) : content ? (
           <NotebookRenderer notebook={content} />
         ) : (
