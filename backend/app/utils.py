@@ -29,9 +29,8 @@ class Settings:
     JWT_SECRET: str = os.getenv("JWT_SECRET", "dev-only-secret-change-me-at-least-32-bytes")
     JWT_EXPIRE_HOURS: int = _int("JWT_EXPIRE_HOURS", 168)
 
-    GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
-    GROQ_MODEL: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
-    GROQ_BASE_URL: str = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 
     MAX_FILES: int = _int("MAX_FILES", 5)
     MAX_FILE_BYTES: int = _int("MAX_FILE_MB", 5) * 1024 * 1024

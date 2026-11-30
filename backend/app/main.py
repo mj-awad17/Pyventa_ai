@@ -94,7 +94,7 @@ def get_owned_notebook(
 # ------------------------------------------------------------------ system
 @app.get("/api/health")
 def health():
-    return {"ok": True, "ai": bool(settings.GROQ_API_KEY)}
+    return {"ok": True, "ai": bool(settings.OPENAI_API_KEY)}
 
 
 # ------------------------------------------------------------------ auth

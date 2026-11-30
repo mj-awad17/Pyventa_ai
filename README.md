@@ -31,7 +31,7 @@ Pyventa.ai analyzes uploaded datasets and creates notebooks that are tailored to
 - Create an account to save notebooks and revisit them from your history.
 - Upload CSV, Excel (`.xlsx` or `.xls`), and JSON files.
 - Choose Beginner, Intermediate, or Expert explanations.
-- Add an optional Groq API key for AI-assisted planning and notebook generation. The app has a built-in generation path when no key is configured.
+- Add an optional OpenAI API key for AI-assisted planning and notebook generation. The app has a built-in generation path when no key is configured.
 
 ## Quick start
 
@@ -47,7 +47,7 @@ From the project root, create a `.env` file. The backend reads configuration fro
 
 ```dotenv
 # Optional: without this, the built-in notebook generation path is used.
-GROQ_API_KEY=
+OPENAI_API_KEY=
 
 # Replace this development value with a unique, long random secret.
 JWT_SECRET=replace-with-a-long-random-secret
@@ -100,9 +100,8 @@ Set optional values in the root `.env` or `backend\.env` file. Defaults are suit
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `GROQ_API_KEY` | Empty | Enables Groq-assisted notebook planning and generation when set. |
-| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Groq model name. |
-| `GROQ_BASE_URL` | `https://api.groq.com/openai/v1` | API base URL for the configured model provider. |
+| `OPENAI_API_KEY` | Empty | Enables OpenAI-assisted notebook planning and generation when set. Keep this key in the backend `.env`, never in the frontend. |
+| `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model used for notebook generation. |
 | `JWT_SECRET` | Development-only value | Secret used to sign authentication tokens. Set a strong, unique value outside local development. |
 | `JWT_EXPIRE_HOURS` | `168` | Authentication token lifetime in hours. |
 | `DATABASE_URL` | SQLite database at the project root | SQLModel database connection URL. PostgreSQL is supported. |

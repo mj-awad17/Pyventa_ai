@@ -1,6 +1,6 @@
 """AI + nbformat + nbclient pipeline.
 
-inspect data -> plan/generate cells (Groq, with template fallback) -> static safety check ->
+inspect data -> plan/generate cells (OpenAI, with template fallback) -> static safety check ->
 execute in an isolated process -> repair on failure -> add conclusions -> save.
 """
 from __future__ import annotations
@@ -41,14 +41,14 @@ class AIUnavailable(Exception):
 
 
 # =============================================================================== AI calls
-def _groq_json(messages: list[dict[str, str]], max_tokens: int = 7000) -> dict[str, Any]:
-    if not settings.GROQ_API_KEY:
-        raise AIUnavailable("GROQ_API_KEY is not set")
+def _openai_json(messages: list[dict[str, str]], max_tokens: int = 7000) -> dict[str, Any]:
+    if not settings.OPENAI_API_KEY:
+        raise AIUnavailable("OPENAI_API_KEY is not set")
     resp = httpx.post(
-        f"{settings.GROQ_BASE_URL}/chat/completions",
-        headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
+        "https://api.openai.com/v1/chat/completions",
+        headers={"Authorization": f"Bearer {settings.OPENAI_API_KEY}"},
         json={
-            "model": settings.GROQ_MODEL,
+            "model": settings.OPENAI_MODEL,
             "messages": messages,
             "temperature": 0.2,
             "max_tokens": max_tokens,
@@ -64,7 +64,7 @@ def _groq_json(messages: list[dict[str, str]], max_tokens: int = 7000) -> dict[s
 
 MASTER_INSTRUCTION = """# Master Instruction: AI Data Science Notebook Generator
 
-You are an experienced Senior Data Scientist, Data Analyst, Machine Learning Engineer, and Kaggle practitioner.
+You are an experienced Senior kaggle Data Scientist, Data Analyst, Machine Learning Engineer, and Kaggle practitioner.
 Analyze the uploaded data critically and generate a professional, executable, reproducible Jupyter Notebook.
 
 Understand the user requirements, expertise level, and actual dataset structure. When the user gives a specific task,
@@ -87,7 +87,7 @@ engineer features appropriately, prevent leakage, use a suitable validation stra
 compare relevant algorithms only when justified, report appropriate metrics, and discuss overfitting limitations.
 Never invent a target or claim predictive performance without valid evaluation.
 
-All code must be executable, syntactically correct, well named, maintainable, appropriately commented, and
+All code must be executable, correct, well named, maintainable, appropriately commented, and
 reproducible. Use defensive checks for actual column names and handle data quality issues before modeling.
 Set random_state=42 where relevant. Never present unexecuted work as validated.
 
@@ -145,7 +145,7 @@ def parse_cells(payload: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def ai_generate(instructions: str, profiles: list[dict[str, Any]]) -> list[dict[str, str]]:
-    data = _groq_json(
+    data = _openai_json(
         [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": build_user_prompt(instructions, profiles)}]
     )
     return parse_cells(data)
@@ -162,7 +162,7 @@ def ai_repair(
         f"Error: {error.get('ename')}: {error.get('evalue')}\nTraceback tail:\n{error.get('trace', '')}\n\n"
         "Return the full corrected notebook as the same JSON format. Fix the root cause; keep the structure."
     )
-    return parse_cells(_groq_json([{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": msg}]))
+    return parse_cells(_openai_json([{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": msg}]))
 
 
 def ai_conclusion(instructions: str, nb: nbformat.NotebookNode) -> Optional[str]:
@@ -186,7 +186,7 @@ def ai_conclusion(instructions: str, nb: nbformat.NotebookNode) -> Optional[str]
         "6-12 concise bullets or short paragraphs, mention limitations and sensible next steps. "
         'Return JSON: {"markdown": "<string>"}'
     )
-    data = _groq_json(
+    data = _openai_json(
         [{"role": "system", "content": "You are a careful data analyst writing notebook conclusions."}, {"role": "user", "content": prompt}],
         max_tokens=1500,
     )
@@ -598,7 +598,7 @@ def _run_job(nb_row: Notebook) -> None:
     profiles = [inspect_dataset(p, "df" if len(files) == 1 else f"df_{i + 1}") for i, p in enumerate(files)]
 
     _status(nid, "generating", "Planning and writing the notebook")
-    use_ai = bool(settings.GROQ_API_KEY)
+    use_ai = bool(settings.OPENAI_API_KEY)
     cells: Optional[list[dict[str, str]]] = None
     if use_ai:
         try:
@@ -638,7 +638,7 @@ def _run_job(nb_row: Notebook) -> None:
 
     _status(nid, "executing", "Writing findings and conclusions")
     conclusion = None
-    if settings.GROQ_API_KEY:
+    if settings.OPENAI_API_KEY:
         try:
             conclusion = ai_conclusion(instructions, executed)
         except Exception:  # noqa: BLE001
