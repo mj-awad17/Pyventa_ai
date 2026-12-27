@@ -12,6 +12,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 from pathlib import Path
 from typing import Any, Optional
@@ -392,13 +393,13 @@ print("Train:", X_train.shape, "| Test:", X_test.shape)'''),
     ("code", '''if is_classification:
     models = {
         "Logistic Regression": LogisticRegression(max_iter=1000),
-        "Random Forest": RandomForestClassifier(n_estimators=150, random_state=42, n_jobs=-1),
+        "Random Forest": RandomForestClassifier(n_estimators=150, random_state=42, n_jobs=1),
         "Gradient Boosting": GradientBoostingClassifier(random_state=42),
     }
 else:
     models = {
         "Ridge Regression": Ridge(),
-        "Random Forest": RandomForestRegressor(n_estimators=150, random_state=42, n_jobs=-1),
+        "Random Forest": RandomForestRegressor(n_estimators=150, random_state=42, n_jobs=1),
         "Gradient Boosting": GradientBoostingRegressor(random_state=42),
     }
 
@@ -502,7 +503,24 @@ def _clean_env() -> dict[str, str]:
     banned = ("KEY", "SECRET", "TOKEN", "PASSWORD", "DATABASE", "JWT")
     env = {k: v for k, v in os.environ.items() if not any(b in k.upper() for b in banned)}
     env.pop("MPLBACKEND", None)
-    env.update({"PYTHONPATH": str(BACKEND_DIR), "PYTHONUNBUFFERED": "1", "OMP_NUM_THREADS": "2"})
+    cache = Path(tempfile.gettempdir()) / "pyventa-kernel-cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    # Keep the bundled backend importable for the kernel even when the interpreter lives elsewhere.
+    paths = [str(BACKEND_DIR)]
+    for entry in [*env.get("PYTHONPATH", "").split(os.pathsep), *sys.path]:
+        if entry and entry not in paths:
+            paths.append(entry)
+    env.update(
+        {
+            "PYTHONPATH": os.pathsep.join(paths),
+            "PYTHONUNBUFFERED": "1",
+            "OMP_NUM_THREADS": "2",
+            "HOME": str(cache),
+            "IPYTHONDIR": str(cache / "ipython"),
+            "MPLCONFIGDIR": str(cache / "matplotlib"),
+            "JUPYTER_RUNTIME_DIR": str(cache / "jupyter"),
+        }
+    )
     return env
 
 
@@ -647,7 +665,7 @@ def _run_job(nb_row: Notebook) -> None:
 
     out_path = workdir / nb_row.filename
     nbformat.write(executed, out_path)
-    _status(nid, "completed", "Notebook ready")
+    _status(nid, "completed", "Notebook ready", content=nbformat.writes(executed))
 
 
 def run_generation(notebook_id: str) -> None:

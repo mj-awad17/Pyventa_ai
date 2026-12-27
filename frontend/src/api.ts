@@ -61,12 +61,23 @@ export interface User {
   email: string;
 }
 
+export interface UploadLimits {
+  max_files: number;
+  max_file_mb: number;
+  max_upload_mb: number;
+}
+
 // ---- calls ----
+export const getLimits = async () => {
+  const { data } = await api.get<{ limits: UploadLimits }>("/health");
+  return data.limits;
+};
+
 export async function createNotebook(files: File[], instructions: string) {
   const form = new FormData();
   files.forEach((f) => form.append("files", f));
   form.append("instructions", instructions);
-  const { data } = await api.post<{ id: string; guest_token: string | null }>("/notebooks", form);
+  const { data } = await api.post<{ id: string; status?: Status; guest_token: string | null }>("/notebooks", form);
   if (data.guest_token) saveGuestToken(data.id, data.guest_token);
   return data;
 }

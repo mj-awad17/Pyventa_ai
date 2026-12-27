@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -16,38 +17,57 @@ ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 load_dotenv(ROOT / "backend" / ".env")
 
+# Vercel sets VERCEL=1 on every deployment. Its functions only have a writable /tmp, requests are
+# capped at 4.5 MB and work stops when the response is sent, so limits and storage adapt here.
+SERVERLESS = bool(os.environ.get("VERCEL"))
+RUNTIME_DIR = Path(tempfile.gettempdir()) / "pyventa" if SERVERLESS else ROOT
+DEV_JWT_SECRET = "dev-only-secret-change-me-at-least-32-bytes"
 
-def _int(name: str, default: int) -> int:
+
+def _int(name: str, default: int | str) -> int:
     try:
         return int(os.getenv(name, default))
     except ValueError:
-        return default
+        return int(default)
+
+
+def _database_url() -> str:
+    url = os.getenv("DATABASE_URL") or f"sqlite:///{(RUNTIME_DIR / 'pyventa.db').as_posix()}"
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    # SQLAlchemy 2.1+ defaults bare postgresql:// URLs to psycopg 3; this project ships psycopg2.
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://"):]
+    return url
 
 
 class Settings:
-    DATABASE_URL: str = os.getenv("DATABASE_URL") or f"sqlite:///{(ROOT / 'pyventa.db').as_posix()}"
-    JWT_SECRET: str = os.getenv("JWT_SECRET", "dev-only-secret-change-me-at-least-32-bytes")
+    SERVERLESS: bool = SERVERLESS
+    DATABASE_URL: str = _database_url()
+    # On Vercel a missing JWT_SECRET disables accounts instead of falling back to a public default.
+    JWT_SECRET: str = os.getenv("JWT_SECRET") or ("" if SERVERLESS else DEV_JWT_SECRET)
     JWT_EXPIRE_HOURS: int = _int("JWT_EXPIRE_HOURS", 168)
 
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 
     MAX_FILES: int = _int("MAX_FILES", 5)
-    MAX_FILE_BYTES: int = _int("MAX_FILE_MB", 5) * 1024 * 1024
+    MAX_FILE_BYTES: int = _int("MAX_FILE_MB", 2 if SERVERLESS else 5) * 1024 * 1024
+    MAX_UPLOAD_BYTES: int = _int("MAX_UPLOAD_MB", 4 if SERVERLESS else 25) * 1024 * 1024
     MAX_INSTRUCTION_CHARS: int = 4000
     GUEST_RETENTION_HOURS: int = _int("GUEST_RETENTION_HOURS", 24)
 
-    EXEC_TIMEOUT: int = _int("EXEC_TIMEOUT_SECONDS", 240)
-    CELL_TIMEOUT: int = _int("CELL_TIMEOUT_SECONDS", 90)
+    EXEC_TIMEOUT: int = _int("EXEC_TIMEOUT_SECONDS", 150 if SERVERLESS else 240)
+    CELL_TIMEOUT: int = _int("CELL_TIMEOUT_SECONDS", 60 if SERVERLESS else 90)
     MAX_CONCURRENT_JOBS: int = _int("MAX_CONCURRENT_JOBS", 2)
-    MAX_REPAIR_ATTEMPTS: int = 2
+    MAX_REPAIR_ATTEMPTS: int = _int("MAX_REPAIR_ATTEMPTS", 1 if SERVERLESS else 2)
 
     CORS_ORIGINS: list[str] = [
         o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()
     ]
 
-    GUEST_DIR: Path = ROOT / "tmp" / "guest_notebooks"
-    USER_DIR: Path = ROOT / "storage" / "users"
+    GUEST_DIR: Path = RUNTIME_DIR / "tmp" / "guest_notebooks"
+    USER_DIR: Path = RUNTIME_DIR / "storage" / "users"
     FRONTEND_DIST: Path = ROOT / "frontend" / "dist"
 
 
@@ -98,6 +118,8 @@ async def save_uploads(files: list[UploadFile], dest: Path) -> list[dict[str, An
     saved: list[dict[str, Any]] = []
     taken: set[str] = set()
     limit_mb = settings.MAX_FILE_BYTES // (1024 * 1024)
+    upload_limit_mb = settings.MAX_UPLOAD_BYTES // (1024 * 1024)
+    total = 0
 
     for f in files:
         ext = Path(f.filename or "").suffix.lower()
@@ -111,7 +133,10 @@ async def save_uploads(files: list[UploadFile], dest: Path) -> list[dict[str, An
             size += len(chunk)
             if size > settings.MAX_FILE_BYTES:
                 raise HTTPException(413, f"'{f.filename}' is larger than {limit_mb} MB.")
+            if total + size > settings.MAX_UPLOAD_BYTES:
+                raise HTTPException(413, f"All files together must stay under {upload_limit_mb} MB.")
             chunks.append(chunk)
+        total += size
         data = b"".join(chunks)
         if size == 0:
             raise HTTPException(400, f"'{f.filename}' is empty.")
