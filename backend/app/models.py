@@ -1,11 +1,13 @@
 """Database models and engine."""
 from __future__ import annotations
 
+import time
 from datetime import datetime, timezone
 from typing import Any, Optional
 
 from pydantic import NaiveDatetime
-from sqlalchemy import JSON, Column
+from sqlalchemy import JSON, Column, Text
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Field, Session, SQLModel, create_engine
 
 from .utils import settings
@@ -33,16 +35,27 @@ class Notebook(SQLModel, table=True):
     progress: str = Field(default="Waiting to start")
     error: Optional[str] = None
     storage_path: str
+    # Finished notebook JSON. The filesystem is per-instance on Vercel, the database is not.
+    content: Optional[str] = Field(default=None, sa_column=Column(Text))
     created_at: NaiveDatetime = Field(default_factory=utcnow)
     expires_at: Optional[NaiveDatetime] = None  # guests only
 
 
 _connect_args = {"check_same_thread": False} if settings.DATABASE_URL.startswith("sqlite") else {}
-engine = create_engine(settings.DATABASE_URL, connect_args=_connect_args, pool_pre_ping=True)
+engine = create_engine(
+    settings.DATABASE_URL, connect_args=_connect_args, pool_pre_ping=True, pool_recycle=300
+)
 
 
 def init_db() -> None:
-    SQLModel.metadata.create_all(engine)
+    for attempt in range(3):
+        try:
+            SQLModel.metadata.create_all(engine)
+            return
+        except OperationalError:
+            if attempt == 2:
+                raise
+            time.sleep(1)
 
 
 def get_session():

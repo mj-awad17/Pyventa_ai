@@ -168,6 +168,16 @@ npm run build
 
 When `frontend/dist` exists, FastAPI serves the built frontend from the backend origin. Start the backend as described above, then open [http://localhost:8000](http://localhost:8000).
 
+## Deploy on Vercel
+
+The repository is configured to run as one Vercel project: FastAPI (with the notebook kernel) runs as a Python function, and `frontend/dist` is promoted to the Vercel CDN.
+
+- Framework preset: **FastAPI**, root directory: repository root (set in `vercel.json` / `pyproject.toml`).
+- Build: `cd frontend && npm ci && npm run build` (from `[tool.vercel.scripts]` in `pyproject.toml`).
+- Requirements: a PostgreSQL database (`DATABASE_URL`, e.g. the Neon integration) and a strong `JWT_SECRET`. Without `JWT_SECRET`, email/password accounts are disabled on Vercel and the app stays usable as a guest.
+- Vercel limits uploads to 4.5 MB per request, so on Vercel the defaults drop to **2 MB per file / 4 MB total**, notebook execution is capped at 150 seconds, and the notebook is generated inside the upload request (Vercel functions stop after the response is sent). Finished notebooks are stored in the database, so they survive function restarts.
+- Override the deployed limits with `MAX_FILE_MB`, `MAX_UPLOAD_MB`, `EXEC_TIMEOUT_SECONDS` (up to the 300s function limit), `CELL_TIMEOUT_SECONDS`, and `MAX_REPAIR_ATTEMPTS`.
+
 ## Notebook execution and deployment notes
 
 Generated notebook code is checked before execution and run in a separate process rather than in the web server process. Execution has configurable timeouts and concurrency limits; on Linux and macOS, additional resource limits are applied. These measures are **not a complete security sandbox**, and CPU/memory limits are not applied on Windows.

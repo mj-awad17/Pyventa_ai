@@ -1,0 +1,13 @@
+.venv
+backend/.venv
+frontend/node_modules
+tmp
+storage
+pyventa.db
+**/*.db
+.env
+.env.*
+**/.env*
+**/__pycache__
+**/*.pyc
+.vercel

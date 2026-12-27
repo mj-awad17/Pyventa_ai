@@ -1,6 +1,7 @@
 """FastAPI entry point: `uvicorn app.main:app --reload`."""
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import secrets
@@ -13,7 +14,7 @@ from typing import Optional
 
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlmodel import Session
@@ -94,7 +95,15 @@ def get_owned_notebook(
 # ------------------------------------------------------------------ system
 @app.get("/api/health")
 def health():
-    return {"ok": True, "ai": bool(settings.OPENAI_API_KEY)}
+    return {
+        "ok": True,
+        "ai": bool(settings.OPENAI_API_KEY),
+        "limits": {
+            "max_files": settings.MAX_FILES,
+            "max_file_mb": settings.MAX_FILE_BYTES // (1024 * 1024),
+            "max_upload_mb": settings.MAX_UPLOAD_BYTES // (1024 * 1024),
+        },
+    }
 
 
 # ------------------------------------------------------------------ auth
@@ -165,6 +174,13 @@ async def create_notebook(
         expires_at=None if user else utcnow() + timedelta(hours=settings.GUEST_RETENTION_HOURS),
     )
     crud.create_notebook(session, nb)
+    if settings.SERVERLESS:
+        # Vercel freezes the function once the response is sent, so background tasks would never
+        # finish. Generate the notebook inside the request instead (the post is allowed 300s).
+        await asyncio.to_thread(run_generation, nb_id)
+        session.expire_all()
+        done = crud.get_notebook(session, nb_id)
+        return {"id": nb_id, "status": done.status if done else nb.status, "guest_token": guest_token}
     background.add_task(run_generation, nb_id)
     return {"id": nb_id, "status": nb.status, "guest_token": guest_token}
 
@@ -181,16 +197,28 @@ def notebook_status(nb: Notebook = Depends(get_owned_notebook)):
 
 @app.get("/api/notebooks/{notebook_id}/content")
 def notebook_content(nb: Notebook = Depends(get_owned_notebook)):
+    if nb.status != "completed":
+        raise HTTPException(409, "This notebook is not ready yet.")
+    if nb.content:
+        return json.loads(nb.content)
     path = Path(nb.storage_path) / nb.filename
-    if nb.status != "completed" or not path.exists():
+    if not path.exists():
         raise HTTPException(409, "This notebook is not ready yet.")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 @app.get("/api/notebooks/{notebook_id}/download")
 def notebook_download(nb: Notebook = Depends(get_owned_notebook)):
+    if nb.status != "completed":
+        raise HTTPException(409, "This notebook is not ready yet.")
+    if nb.content:
+        return Response(
+            content=nb.content,
+            media_type="application/x-ipynb+json",
+            headers={"Content-Disposition": f'attachment; filename="{nb.filename}"'},
+        )
     path = Path(nb.storage_path) / nb.filename
-    if nb.status != "completed" or not path.exists():
+    if not path.exists():
         raise HTTPException(409, "This notebook is not ready yet.")
     return FileResponse(path, filename=nb.filename, media_type="application/x-ipynb+json")
 
@@ -204,10 +232,7 @@ def claim_notebook(
     """Move a guest notebook into the signed-in user's account (the optional 'save it' invitation)."""
     if nb.user_id is not None:
         return public(nb)
-    new_dir = settings.USER_DIR / str(user.id) / nb.id
-    new_dir.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(nb.storage_path, new_dir)
-    crud.update_notebook(session, nb.id, user_id=user.id, guest_token=None, expires_at=None, storage_path=str(new_dir))
+    crud.update_notebook(session, nb.id, user_id=user.id, guest_token=None, expires_at=None)
     return public(crud.get_notebook(session, nb.id))  # type: ignore[arg-type]
 
 
@@ -219,7 +244,11 @@ def delete_notebook(nb: Notebook = Depends(get_owned_notebook), session: Session
 
 
 # ------------------------------------------------------------------ optional: serve the built frontend
-if (settings.FRONTEND_DIST / "index.html").exists():
+if settings.SERVERLESS and hasattr(app, "frontend"):
+    # Vercel promotes this project-root directory to its CDN at build time and serves index.html
+    # for extension-less navigation paths; the API routes above keep priority.
+    app.frontend("/", directory="frontend/dist", fallback="index.html")
+elif (settings.FRONTEND_DIST / "index.html").exists():
     app.mount("/assets", StaticFiles(directory=settings.FRONTEND_DIST / "assets"), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)

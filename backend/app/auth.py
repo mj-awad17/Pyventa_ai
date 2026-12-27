@@ -35,9 +35,15 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
+def _secret() -> str:
+    if not settings.JWT_SECRET:
+        raise HTTPException(503, "Accounts are not configured on this server yet (JWT_SECRET is missing).")
+    return settings.JWT_SECRET
+
+
 def create_token(user: User) -> str:
     payload = {"sub": str(user.id), "exp": utcnow() + timedelta(hours=settings.JWT_EXPIRE_HOURS)}
-    return jwt.encode(payload, settings.JWT_SECRET, algorithm="HS256")
+    return jwt.encode(payload, _secret(), algorithm="HS256")
 
 
 def get_optional_user(
@@ -48,8 +54,10 @@ def get_optional_user(
     if not creds:
         return None
     try:
-        payload = jwt.decode(creds.credentials, settings.JWT_SECRET, algorithms=["HS256"])
+        payload = jwt.decode(creds.credentials, _secret(), algorithms=["HS256"])
         return crud.get_user(session, int(payload["sub"]))
+    except HTTPException:
+        raise
     except Exception:  # noqa: BLE001
         raise HTTPException(401, "Your session has expired. Please log in again.")
 

@@ -1,9 +1,8 @@
-import { useRef, useState, DragEvent } from "react";
+import { useEffect, useRef, useState, DragEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { createNotebook, errorMessage } from "../api";
+import { createNotebook, errorMessage, getLimits, UploadLimits } from "../api";
 
-const MAX_FILES = 5;
-const MAX_BYTES = 5 * 1024 * 1024;
+const DEFAULT_LIMITS: UploadLimits = { max_files: 5, max_file_mb: 5, max_upload_mb: 25 };
 const EXT = [".csv", ".xlsx", ".xls", ".json"];
 
 const IDEAS = [
@@ -31,17 +30,34 @@ export default function CreateNotebook() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
+  const [limits, setLimits] = useState<UploadLimits>(DEFAULT_LIMITS);
+
+  useEffect(() => {
+    let alive = true;
+    getLimits()
+      .then((l) => { if (alive && l) setLimits(l); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
 
   const add = (incoming: FileList | File[]) => {
     const next = [...files];
     const issues: string[] = [];
+    const maxBytes = limits.max_file_mb * 1024 * 1024;
+    const uploadBytes = limits.max_upload_mb * 1024 * 1024;
+    let totalBytes = next.reduce((sum, f) => sum + f.size, 0);
     for (const f of Array.from(incoming)) {
       const ext = "." + (f.name.split(".").pop() || "").toLowerCase();
       if (!EXT.includes(ext)) issues.push(`${f.name}: use CSV, XLSX, XLS or JSON.`);
-      else if (f.size > MAX_BYTES) issues.push(`${f.name}: larger than 5 MB.`);
+      else if (f.size > maxBytes) issues.push(`${f.name}: larger than ${limits.max_file_mb} MB.`);
       else if (f.size === 0) issues.push(`${f.name}: the file is empty.`);
-      else if (next.length >= MAX_FILES) issues.push(`${f.name}: only ${MAX_FILES} files per notebook.`);
-      else if (!next.some((n) => n.name === f.name && n.size === f.size)) next.push(f);
+      else if (next.length >= limits.max_files) issues.push(`${f.name}: only ${limits.max_files} files per notebook.`);
+      else if (next.some((n) => n.name === f.name && n.size === f.size)) continue;
+      else if (totalBytes + f.size > uploadBytes) issues.push(`All files together must stay under ${limits.max_upload_mb} MB.`);
+      else {
+        next.push(f);
+        totalBytes += f.size;
+      }
     }
     setFiles(next);
     setProblems(issues);
@@ -93,7 +109,10 @@ export default function CreateNotebook() {
         >
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-marker text-2xl font-semibold text-[#080B12] shadow-[0_4px_14px_rgba(255,210,31,.14)]">+</span>
           <p className="mt-4 font-bold">{over ? "Release to add your files" : "Drop files here"}</p>
-          <p className="mt-1 text-sm text-ink-soft">CSV, XLSX, XLS, or JSON · up to 5 files · 5 MB each</p>
+          <p className="mt-1 text-sm text-ink-soft">
+            CSV, XLSX, XLS, or JSON · up to {limits.max_files} files · {limits.max_file_mb}&nbsp;MB each
+            {limits.max_upload_mb < limits.max_files * limits.max_file_mb ? ` · ${limits.max_upload_mb} MB total` : ""}
+          </p>
           <button type="button" className="btn-ghost mt-5" onClick={() => input.current?.click()}>Choose files</button>
           <input ref={input} type="file" multiple hidden accept={EXT.join(",")} onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} />
         </div>
@@ -165,9 +184,15 @@ export default function CreateNotebook() {
 
       {error && <p role="alert" className="mt-6 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">{error}</p>}
 
+      {busy && (
+        <p role="status" className="mt-6 rounded-lg border border-brand/30 bg-brand/10 px-4 py-3 text-sm text-brand">
+          Pyventa.ai is profiling your data and running every notebook cell. This usually takes under two minutes — keep this tab open.
+        </p>
+      )}
+
       <div className="mt-8">
         <button className="btn-primary !rounded-[10px] !px-6 !py-3 text-base" disabled={files.length === 0 || busy} onClick={submit}>
-          {busy ? "Uploading…" : "Generate notebook →"}
+          {busy ? "Generating your notebook…" : "Generate notebook →"}
         </button>
         <p className="mt-3 text-sm text-ink-faint">Your notebook will be generated based on your dataset and analysis requirements.</p>
       </div>
